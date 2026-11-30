@@ -65,3 +65,15 @@ export const checkoutSchema = z.object({
 export const verifySchema = z.object({
   sessionId: z.string().min(4, "Session id is required").max(200),
 })
+
+// ---------- upload ----------
+export const uploadSchema = z.object({
+  image: z.string().min(10, "Image data is missing").max(7500000, "Image is too large (max ~5MB)"),
+  name: z.string().trim().max(120).optional(),
+})
+
+// ---------- admin ----------
+export const roleUpdateSchema = z.object({
+  email: z.string().trim().email("A valid user email is required"),
+  role: z.enum(["customer", "technician", "admin"], { message: "Role must be customer, technician or admin" }),
+})

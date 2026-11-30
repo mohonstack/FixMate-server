@@ -84,9 +84,9 @@ export async function updateUserRole(req, res) {
     return res.json({ success: true, message: `Role is already '${role}'.` })
   }
 
-  if ((target.role === "admin" && role !== "admin") || target.role === "admin") {
+  if (target.role === "admin" && role !== "admin") {
     const admins = await users.countDocuments({ role: "admin" })
-    if (admins <= 1 && target.role === "admin") {
+    if (admins <= 1) {
       throw new ApiError(400, "There must always be at least one admin.")
     }
   }
