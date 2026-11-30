@@ -3,6 +3,7 @@ import services from "./services.routes.js"
 import bookings from "./bookings.routes.js"
 import payments from "./payments.routes.js"
 import admin from "./admin.routes.js"
+import upload from "./upload.routes.js"
 
 const router = Router()
 
@@ -18,5 +19,6 @@ router.use("/services", services)
 router.use("/bookings", bookings)
 router.use("/payments", payments)
 router.use("/admin", admin)
+router.use("/upload", upload)
 
 export default router
