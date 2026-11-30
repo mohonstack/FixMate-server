@@ -49,8 +49,8 @@ export async function createCheckoutSession(req, res) {
     metadata: { bookingId: String(booking._id) },
     client_reference_id: String(booking._id),
     customer_email: booking.customerEmail,
-    success_url: `${origin}/dashboard/bookings/${booking._id}?payment=success&session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${origin}/dashboard/bookings/${booking._id}?payment=cancelled`,
+    success_url: `${origin}/dashboard/job/${booking._id}?payment=success&session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${origin}/dashboard/job/${booking._id}?payment=cancelled`,
   })
 
   res.json({ success: true, url: session.url, sessionId: session.id, amount })

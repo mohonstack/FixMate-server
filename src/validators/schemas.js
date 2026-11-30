@@ -72,6 +72,24 @@ export const uploadSchema = z.object({
   name: z.string().trim().max(120).optional(),
 })
 
+// ---------- profile ----------
+export const profileSchema = z
+  .object({
+    name: z.string().trim().min(2, "Name must be at least 2 characters").max(80).optional(),
+    phone: z
+      .string()
+      .trim()
+      .refine((v) => v === "" || /^[+\d][\d\s-]{5,19}$/.test(v), "Enter a valid phone number")
+      .optional(),
+    area: z.string().trim().max(120).optional(),
+    bio: z.string().trim().max(500, "Bio must be 500 characters or fewer").optional(),
+    image: z.string().trim().max(500).optional(),
+  })
+  .refine(
+    (value) => Object.keys(value).some((key) => value[key] !== undefined),
+    { message: "No valid profile fields to update." },
+  )
+
 // ---------- admin ----------
 export const roleUpdateSchema = z.object({
   email: z.string().trim().email("A valid user email is required"),
