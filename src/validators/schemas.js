@@ -56,3 +56,8 @@ export const bookingStatusSchema = z.object({
   }),
   finalAmount: z.coerce.number().positive("Final amount must be greater than 0").optional(),
 })
+
+// ---------- payments ----------
+export const checkoutSchema = z.object({
+  bookingId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid booking id"),
+})

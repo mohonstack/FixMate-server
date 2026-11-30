@@ -1,6 +1,7 @@
 import { Router } from "express"
 import services from "./services.routes.js"
 import bookings from "./bookings.routes.js"
+import payments from "./payments.routes.js"
 
 const router = Router()
 
@@ -14,5 +15,6 @@ router.get("/", (req, res) => {
 
 router.use("/services", services)
 router.use("/bookings", bookings)
+router.use("/payments", payments)
 
 export default router
