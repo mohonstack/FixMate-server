@@ -107,3 +107,82 @@ export async function getBooking(req, res) {
 
   res.json({ success: true, booking })
 }
+
+/**
+ * Allowed forward transitions. Only a `requested` job can branch
+ * (accepted/rejected/cancelled) — everything else moves one stage forward.
+ */
+const NEXT_STATUS = {
+  requested: ["accepted", "rejected", "cancelled"],
+  accepted: ["in-progress"],
+  "in-progress": ["completed"],
+  completed: [],
+  rejected: [],
+  cancelled: [],
+}
+
+const STATUS_MESSAGES = {
+  accepted: "Request accepted.",
+  rejected: "Request rejected.",
+  cancelled: "Request cancelled.",
+  "in-progress": "Job marked as in progress.",
+  completed: "Job completed.",
+}
+
+/**
+ * PATCH /api/bookings/:id/status
+ *
+ * Who can change what (spec table):
+ *  requested -> accepted | rejected   technician who owns the job
+ *  requested -> cancelled             the customer who created it
+ *  accepted  -> in-progress           technician owner
+ *  in-progress -> completed           technician owner + finalAmount > 0
+ * Any other transition, wrong owner or change after payment -> rejected.
+ */
+export async function updateBookingStatus(req, res) {
+  const { bookings } = collections()
+  const booking = await bookings.findOne({ _id: parseId(req.params.id) })
+  if (!booking) throw new ApiError(404, "Booking not found.")
+
+  const { status, finalAmount } = req.body
+  const allowed = NEXT_STATUS[booking.status] || []
+
+  if (!allowed.includes(status)) {
+    throw new ApiError(
+      400,
+      `A job that is '${booking.status}' cannot move to '${status}'.`,
+    )
+  }
+
+  if (booking.paymentStatus === "paid") {
+    throw new ApiError(409, "This job has already been paid and can no longer be changed.")
+  }
+
+  const isCustomerOwner = booking.customerEmail === req.user.email
+  const isTechnicianOwner = booking.technicianEmail === req.user.email
+
+  if (status === "cancelled") {
+    if (!isCustomerOwner) {
+      throw new ApiError(403, "Only the customer who sent this request can cancel it.")
+    }
+  } else if (!isTechnicianOwner) {
+    throw new ApiError(403, "Only the technician assigned to this job can update its status.")
+  }
+
+  const update = { status, updatedAt: new Date() }
+
+  if (status === "completed") {
+    if (typeof finalAmount !== "number" || finalAmount <= 0) {
+      throw new ApiError(400, "Set a final amount greater than 0 when completing the job.")
+    }
+    update.finalAmount = finalAmount
+  }
+
+  await bookings.updateOne({ _id: booking._id }, { $set: update })
+
+  res.json({
+    success: true,
+    message: STATUS_MESSAGES[status] || "Status updated.",
+    booking: await bookings.findOne({ _id: booking._id }),
+  })
+}
