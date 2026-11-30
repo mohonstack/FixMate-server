@@ -5,8 +5,7 @@
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",
-    "dev": "node --watch src/index.js",
-    "seed:admin": "node scripts/seed-admin.mjs"
+    "dev": "node --watch src/index.js"
   },
   "keywords": [],
   "type": "module",

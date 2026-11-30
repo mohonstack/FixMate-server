@@ -42,6 +42,16 @@ export function createApp() {
     res.json({ success: true, service: "fixmate-server", uptime: process.uptime() })
   })
 
+  // ---- Lightweight access log (skips webhook noise) -------------------------
+  app.use((req, res, next) => {
+    if (req.path.includes("/webhook")) return next()
+    const start = Date.now()
+    res.on("finish", () => {
+      console.log(`${req.method} ${req.originalUrl} -> ${res.statusCode} (${Date.now() - start}ms)`)
+    })
+    next()
+  })
+
   app.use("/api", routes)
 
   app.use(notFoundHandler)

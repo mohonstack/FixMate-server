@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: fixmate-server
+    runtime: node
+    plan: free
+    rootDir: .
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_URI
+        sync: false # paste from client .env (same cluster/database)
+      - key: MONGODB_DB_NAME
+        value: fixmate
+      - key: JWT_SECRET
+        generateValue: true # must match the value the client uses in app/api/token
+      - key: CLIENT_URL
+        sync: false # e.g. http://localhost:3000,https://<your-vercel-domain>
+      - key: STRIPE_SECRET_KEY
+        sync: false # sk_test_…
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false # whsec_… from the Stripe webhook endpoint
+      - key: IMG_BB_API_KEY
+        sync: false
