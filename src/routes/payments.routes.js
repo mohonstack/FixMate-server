@@ -1,11 +1,16 @@
 import { Router } from "express"
-import { createCheckoutSession, verifyPayment } from "../controllers/payments.controller.js"
+import {
+  createCheckoutSession,
+  verifyPayment,
+  listPayments,
+} from "../controllers/payments.controller.js"
 import { requireAuth, requireRole } from "../middleware/auth.js"
 import { validate } from "../middleware/validate.js"
 import { checkoutSchema, verifySchema } from "../validators/schemas.js"
 
 const router = Router()
 
+router.get("/", requireAuth, listPayments)
 router.post(
   "/checkout",
   requireAuth,
