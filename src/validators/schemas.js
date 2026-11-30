@@ -1,0 +1,34 @@
+import { z } from "zod"
+
+const CATEGORIES = [
+  "Smartphone",
+  "Laptop & PC",
+  "AC",
+  "Refrigerator",
+  "TV",
+  "Washing Machine",
+  "Electrical",
+]
+
+const SERVICE_MODES = ["Home Visit", "Shop Drop-off"]
+
+export const serviceInputSchema = z.object({
+  title: z.string().trim().min(4, "Title must be at least 4 characters").max(120),
+  category: z.enum(CATEGORIES, { message: "Pick a valid category" }),
+  description: z.string().trim().min(10, "Description must be at least 10 characters").max(2000),
+  image: z.string().url("A service image URL is required").max(500),
+  basePrice: z.coerce.number().positive("Base price must be greater than 0").max(100000),
+  estimatedDuration: z.string().trim().min(2, "Estimated duration is required").max(60),
+  serviceMode: z.enum(SERVICE_MODES, { message: "Pick a valid service mode" }),
+  serviceArea: z.string().trim().min(2, "Service area is required").max(120),
+})
+
+export const moderationSchema = z.object({
+  status: z.enum(["approved", "rejected"], { message: "Status must be approved or rejected" }),
+})
+
+export const availabilitySchema = z.object({
+  isAvailable: z.boolean({ message: "isAvailable must be true or false" }),
+})
+
+export { CATEGORIES, SERVICE_MODES }
