@@ -61,3 +61,7 @@ export const bookingStatusSchema = z.object({
 export const checkoutSchema = z.object({
   bookingId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid booking id"),
 })
+
+export const verifySchema = z.object({
+  sessionId: z.string().min(4, "Session id is required").max(200),
+})

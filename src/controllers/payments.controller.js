@@ -140,12 +140,12 @@ export async function stripeWebhookHandler(req, res) {
  * and records the payment if the webhook has not landed yet.
  */
 export async function verifyPayment(req, res) {
-  const { sessions } = getStripe()
+  const stripe = getStripe()
   const { sessionId } = req.body
 
   let session
   try {
-    session = await sessions.retrieve(sessionId)
+    session = await stripe.checkout.sessions.retrieve(sessionId)
   } catch {
     throw new ApiError(404, "Stripe session not found.")
   }
@@ -170,5 +170,37 @@ export async function verifyPayment(req, res) {
     paid: booking.paymentStatus === "paid",
     message: booking.paymentStatus === "paid" ? "Payment recorded." : (result.skipped || "Pending"),
     bookingId: String(booking._id),
+  })
+}
+
+/**
+ * GET /api/payments?scope=customer|technician|admin
+ * Customer sees their receipts, technician their earnings, admin everything.
+ */
+export async function listPayments(req, res) {
+  const { scope = "customer" } = req.query
+  const { payments } = collections()
+
+  let filter = {}
+  if (scope === "admin") {
+    if (req.user.role !== "admin") throw new ApiError(403, "Admins only.")
+    filter = {}
+  } else if (scope === "technician") {
+    if (req.user.role !== "technician" && req.user.role !== "admin") {
+      throw new ApiError(403, "Only technicians can view earnings.")
+    }
+    filter = { technicianEmail: req.user.email }
+  } else {
+    filter = { customerEmail: req.user.email }
+  }
+
+  const items = await payments.find(filter).sort({ paidAt: -1 }).toArray()
+  const total = items.reduce((sum, p) => sum + (p.amount || 0), 0)
+
+  res.json({
+    success: true,
+    payments: items,
+    count: items.length,
+    revenue: Math.round(total * 100) / 100,
   })
 }

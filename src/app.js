@@ -2,6 +2,7 @@ import "dotenv/config"
 import express from "express"
 import cors from "cors"
 import routes from "./routes/index.js"
+import { stripeWebhookHandler } from "./controllers/payments.controller.js"
 import { errorHandler, notFoundHandler, ApiError } from "./middleware/error.js"
 
 export function createApp() {
@@ -24,6 +25,13 @@ export function createApp() {
       allowedHeaders: ["Content-Type", "Authorization"],
       credentials: false,
     }),
+  )
+
+  // ---- Stripe webhook: MUST read the raw body for signature verification ----
+  app.post(
+    "/api/payments/webhook",
+    express.raw({ type: "application/json" }),
+    stripeWebhookHandler,
   )
 
   // Large limit: service payloads can carry base64 images before ImgBB upload.
