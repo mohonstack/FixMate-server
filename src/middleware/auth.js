@@ -44,10 +44,22 @@ export async function requireAuth(req, res, next) {
 /** Guards a route to specific roles, e.g. requireRole("technician", "admin"). */
 export function requireRole(...roles) {
   return (req, res, next) => {
-    if (!req.user) return next(new ApiError(401, "You must be signed in."))
+    if (!req.user) return next(new ApiError(401, "You must be signed in."));
     if (!roles.includes(req.user.role)) {
       return next(new ApiError(403, "You do not have permission to perform this action."))
     }
     next()
   }
+}
+
+/**
+ * Attaches req.user when a valid token is present, but never rejects the
+ * request. Used by GET /api/services/:id so anonymous visitors see public
+ * services while the owning technician still sees their pending ones.
+ */
+export async function optionalAuth(req, res, next) {
+  await requireAuth(req, res, (err) => {
+    if (err) req.user = undefined
+    next()
+  })
 }

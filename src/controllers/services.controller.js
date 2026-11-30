@@ -2,6 +2,18 @@ import { ObjectId } from "mongodb"
 import { collections } from "../config/db.js"
 import { ApiError } from "../middleware/error.js"
 
+/** Fields a technician may set when creating/editing a service. */
+const EDITABLE_FIELDS = [
+  "title",
+  "category",
+  "description",
+  "image",
+  "basePrice",
+  "estimatedDuration",
+  "serviceMode",
+  "serviceArea",
+]
+
 /** Escapes user input before building a RegExp for safe partial search. */
 function escapeRegex(value = "") {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
@@ -91,4 +103,128 @@ export async function getService(req, res) {
   if (!isPublic && !isOwner && !isAdmin) throw new ApiError(404, "Service not found.")
 
   res.json({ success: true, service })
+}
+
+/**
+ * GET /api/services/mine
+ * Every service the signed-in technician owns (pending, rejected and approved),
+ * so their dashboard can show moderation status.
+ */
+export async function listMyServices(req, res) {
+  const { services } = collections()
+  const items = await services
+    .find({ technicianEmail: req.user.email })
+    .sort({ createdAt: -1 })
+    .toArray()
+  res.json({ success: true, services: items })
+}
+
+/**
+ * POST /api/services (technician only)
+ * New services always start as `pending` until an admin approves them.
+ */
+export async function createService(req, res) {
+  const { services } = collections()
+
+  const doc = {
+    ...Object.fromEntries(EDITABLE_FIELDS.map((f) => [f, req.body[f]])),
+    technicianName: req.user.name,
+    technicianEmail: req.user.email,
+    approvalStatus: "pending",
+    isAvailable: true,
+    createdAt: new Date(),
+  }
+
+  const result = await services.insertOne(doc)
+  res.status(201).json({
+    success: true,
+    message: "Service submitted. It will be visible once an admin approves it.",
+    service: { ...doc, _id: result.insertedId },
+  })
+}
+
+/**
+ * PUT /api/services/:id (owner technician only)
+ * Editing a service resets approvalStatus to `pending` (spec step 3).
+ */
+export async function updateService(req, res) {
+  const { id } = req.params
+  if (!ObjectId.isValid(id)) throw new ApiError(400, "Invalid service id.")
+
+  const { services } = collections()
+  const existing = await services.findOne({ _id: new ObjectId(id) })
+  if (!existing) throw new ApiError(404, "Service not found.")
+  if (existing.technicianEmail !== req.user.email) {
+    throw new ApiError(403, "You can only edit your own services.")
+  }
+
+  const patch = Object.fromEntries(EDITABLE_FIELDS.map((f) => [f, req.body[f]]))
+
+  await services.updateOne(
+    { _id: existing._id },
+    { $set: { ...patch, approvalStatus: "pending" } },
+  )
+
+  res.json({
+    success: true,
+    message: "Service updated. It is pending admin approval again.",
+    service: await services.findOne({ _id: existing._id }),
+  })
+}
+
+/** PATCH /api/services/:id/availability — on/off switch, does NOT reset approval. */
+export async function setAvailability(req, res) {
+  const { id } = req.params
+  if (!ObjectId.isValid(id)) throw new ApiError(400, "Invalid service id.")
+
+  const { services } = collections()
+  const existing = await services.findOne({ _id: new ObjectId(id) })
+  if (!existing) throw new ApiError(404, "Service not found.")
+  if (existing.technicianEmail !== req.user.email) {
+    throw new ApiError(403, "You can only manage your own services.")
+  }
+
+  await services.updateOne({ _id: existing._id }, { $set: { isAvailable: req.body.isAvailable } })
+  res.json({ success: true, isAvailable: req.body.isAvailable })
+}
+
+/** DELETE /api/services/:id — owning technician (or an admin) removes it. */
+export async function deleteService(req, res) {
+  const { id } = req.params
+  if (!ObjectId.isValid(id)) throw new ApiError(400, "Invalid service id.")
+
+  const { services, bookings } = collections()
+  const existing = await services.findOne({ _id: new ObjectId(id) })
+  if (!existing) throw new ApiError(404, "Service not found.")
+  if (existing.technicianEmail !== req.user.email && req.user.role !== "admin") {
+    throw new ApiError(403, "You can only delete your own services.")
+  }
+
+  await services.deleteOne({ _id: existing._id })
+  // Bookings keep their own copy of serviceTitle/serviceImage, so they stay intact.
+  res.json({ success: true, message: "Service deleted." })
+}
+
+/**
+ * PATCH /api/services/:id/moderation (admin only)
+ * approvalStatus: approved | rejected — only approved services are public.
+ */
+export async function moderateService(req, res) {
+  const { id } = req.params
+  if (!ObjectId.isValid(id)) throw new ApiError(400, "Invalid service id.")
+
+  const { services } = collections()
+  const existing = await services.findOne({ _id: new ObjectId(id) })
+  if (!existing) throw new ApiError(404, "Service not found.")
+
+  await services.updateOne(
+    { _id: existing._id },
+    { $set: { approvalStatus: req.body.status } },
+  )
+
+  res.json({
+    success: true,
+    message: `Service ${req.body.status}.`,
+    approvalStatus: req.body.status,
+  })
 }
