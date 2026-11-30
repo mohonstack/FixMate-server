@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-const CATEGORIES = [
+export const CATEGORIES = [
   "Smartphone",
   "Laptop & PC",
   "AC",
@@ -10,8 +10,9 @@ const CATEGORIES = [
   "Electrical",
 ]
 
-const SERVICE_MODES = ["Home Visit", "Shop Drop-off"]
+export const SERVICE_MODES = ["Home Visit", "Shop Drop-off"]
 
+// ---------- services ----------
 export const serviceInputSchema = z.object({
   title: z.string().trim().min(4, "Title must be at least 4 characters").max(120),
   category: z.enum(CATEGORIES, { message: "Pick a valid category" }),
@@ -31,4 +32,27 @@ export const availabilitySchema = z.object({
   isAvailable: z.boolean({ message: "isAvailable must be true or false" }),
 })
 
-export { CATEGORIES, SERVICE_MODES }
+// ---------- bookings ----------
+export const bookingCreateSchema = z.object({
+  serviceId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid service id"),
+  customerPhone: z
+    .string()
+    .trim()
+    .regex(/^[+\d][\d\s-]{5,19}$/, "Enter a valid phone number"),
+  address: z.string().trim().min(5, "Address must be at least 5 characters").max(300),
+  preferredDate: z.coerce.date({
+    error: () => "Preferred date is required",
+  }),
+  problemDescription: z
+    .string()
+    .trim()
+    .min(10, "Describe the problem in at least 10 characters")
+    .max(2000),
+})
+
+export const bookingStatusSchema = z.object({
+  status: z.enum(["accepted", "rejected", "cancelled", "in-progress", "completed"], {
+    message: "Invalid status",
+  }),
+  finalAmount: z.coerce.number().positive("Final amount must be greater than 0").optional(),
+})
