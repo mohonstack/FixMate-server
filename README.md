@@ -114,3 +114,17 @@ After any env change: **Manual Deploy → Deploy latest commit**, then verify:
 curl https://fixmate-server.onrender.com/health          # 200
 curl https://fixmate-server.onrender.com/api/profile      # 401 (not 404 = new code)
 ```
+
+## Payment E2E test
+
+With both dev servers running (Next `:3000`, Express `:5000`):
+
+```bash
+npm run test:e2e
+```
+
+Runs 18 checks end-to-end with a real Stripe **test-mode** checkout session:
+JWT handoff → checkout guards → signed webhook (bad signature rejected,
+replays idempotent) → booking flips to paid → double payment refused →
+paid job frozen → earnings and admin revenue updated. Afterwards reset the
+demo data from the client repo: `npm run seed:demo -- --fresh`.
