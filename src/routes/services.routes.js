@@ -2,6 +2,7 @@ import { Router } from "express"
 import {
   listServices,
   listCategories,
+  listAllServices,
   listMyServices,
   getService,
   createService,
@@ -23,6 +24,9 @@ const router = Router()
 // ---- Public catalog (static paths before /:id) ----------------------------
 router.get("/", listServices)
 router.get("/categories", listCategories)
+
+// ---- Admin moderation queue (static path before /:id) ---------------------
+router.get("/all", requireAuth, requireRole("admin"), listAllServices)
 
 // ---- Technician ------------------------------------------------------------
 router.get(

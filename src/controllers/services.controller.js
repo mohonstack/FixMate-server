@@ -120,6 +120,40 @@ export async function listMyServices(req, res) {
 }
 
 /**
+ * GET /api/services/all?status=pending|approved|rejected|all (admin only)
+ * The moderation queue: every listing regardless of state, plus the counts
+ * per status so the admin UI can render tabs without extra round trips.
+ */
+export async function listAllServices(req, res) {
+  const { status = "all" } = req.query
+  const { services } = collections()
+
+  const filter = {}
+  if (["pending", "approved", "rejected"].includes(status)) {
+    filter.approvalStatus = status
+  }
+
+  const [items, counts] = await Promise.all([
+    services.find(filter).sort({ createdAt: -1 }).toArray(),
+    services
+      .aggregate([{ $group: { _id: "$approvalStatus", count: { $sum: 1 } } }])
+      .toArray(),
+  ])
+
+  const byStatus = Object.fromEntries(counts.map((c) => [c._id || "pending", c.count]))
+  res.json({
+    success: true,
+    services: items,
+    counts: {
+      all: Object.values(byStatus).reduce((a, b) => a + b, 0),
+      pending: byStatus.pending || 0,
+      approved: byStatus.approved || 0,
+      rejected: byStatus.rejected || 0,
+    },
+  })
+}
+
+/**
  * POST /api/services (technician only)
  * New services always start as `pending` until an admin approves them.
  */
