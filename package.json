@@ -2,11 +2,10 @@
   "name": "fixmate-server",
   "version": "1.0.0",
   "description": "Express API for FixMate — repair service booking platform",
-  "main": "src/index.js",
+  "main": "index.js",
   "scripts": {
-    "start": "node src/index.js",
-    "dev": "node --watch src/index.js",
-    "test:e2e": "node scripts/e2e-payments.mjs"
+    "start": "node index.js",
+    "dev": "node --watch index.js"
   },
   "keywords": [],
   "type": "module",

@@ -15,10 +15,14 @@ The client app lives in a separate repository ([FixMate](https://github.com/moho
 
 ## Getting started
 
+The entire API lives in a single file — **`index.js`** — laid out top to bottom:
+errors → DB → auth → validation → Stripe helpers → zod schemas → controllers →
+route wiring (order-sensitive) → boot.
+
 ```bash
 npm install
 cp .env.example .env   # fill in every value
-npm run dev            # http://localhost:5000
+npm run dev            # http://localhost:5000 (auto-reload)
 ```
 
 | Script | Purpose |
@@ -117,14 +121,16 @@ curl https://fixmate-server.onrender.com/api/profile      # 401 (not 404 = new c
 
 ## Payment E2E test
 
-With both dev servers running (Next `:3000`, Express `:5000`):
+The 18-check payment E2E lives in the **client repo**
+(`FixMate/scripts/e2e-payments.mjs`) because it starts with a BetterAuth
+sign-in on `:3000`. With both dev servers running (Next `:3000`, Express `:5000`):
 
 ```bash
-npm run test:e2e
+cd ../FixMate && npm run test:e2e
 ```
 
 Runs 18 checks end-to-end with a real Stripe **test-mode** checkout session:
 JWT handoff → checkout guards → signed webhook (bad signature rejected,
 replays idempotent) → booking flips to paid → double payment refused →
 paid job frozen → earnings and admin revenue updated. Afterwards reset the
-demo data from the client repo: `npm run seed:demo -- --fresh`.
+demo data: `npm run seed:demo -- --fresh`.
