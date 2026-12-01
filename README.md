@@ -79,12 +79,38 @@ Any other transition returns `400`; wrong owner returns `403`; paid jobs are fro
 
 ## Stripe webhook (test mode)
 
-1. Deploy the server (Render).
-2. Stripe Dashboard → Developers → Webhooks → Add endpoint
-   `https://<your-render-domain>/api/payments/webhook` (test mode).
-3. Copy the signing secret into `STRIPE_WEBHOOK_SECRET` and restart the service.
+**Already created for this project** (Stripe Dashboard → Developers → Webhooks, test mode):
+
+| Field | Value |
+| --- | --- |
+| Endpoint ID | `we_1UhjHoRrZO3IBIlCZTxvqCCp` |
+| URL | `https://fixmate-server.onrender.com/api/payments/webhook` |
+| Events | `checkout.session.completed`, `checkout.session.expired` |
+| Status | enabled |
+| Signing secret | copy from the Stripe dashboard (starts `whsec_`) → `STRIPE_WEBHOOK_SECRET` |
+
+To recreate it elsewhere: `POST /v1/webhook_endpoints` with the same URL/events, or
+add it in the dashboard, then store the returned `secret` as `STRIPE_WEBHOOK_SECRET`.
 
 ## Deploy (Render)
 
-`render.yaml` is included — create a Blueprint from the repo, fill the `sync: false`
-env vars (or set them in the dashboard), and set `CLIENT_URL` to the Vercel domain.
+The service `fixmate-server` (https://fixmate-server.onrender.com) must run this repo
+(`github.com/mohonstack/FixMate-server`, branch `main`). `render.yaml` lists every
+required variable — fill the `sync: false` ones in the dashboard:
+
+| Env var | Value |
+| --- | --- |
+| `MONGODB_URI` | same cluster/connection string as the client's `.env` |
+| `MONGODB_DB_NAME` | `fixmate` |
+| `JWT_SECRET` | **must be the exact same secret** the client uses in `app/api/token` (see client `.env` / Vercel `JWT_SECRET`) — do NOT use `generateValue: true` |
+| `CLIENT_URL` | `https://fix-mate-two-rho.vercel.app` (CORS allow-list + Stripe success/cancel redirects) |
+| `STRIPE_SECRET_KEY` | `sk_test_…` |
+| `STRIPE_WEBHOOK_SECRET` | `whsec_…` from the webhook table above |
+| `IMG_BB_API_KEY` | ImgBB key used by `POST /api/upload` |
+
+After any env change: **Manual Deploy → Deploy latest commit**, then verify:
+
+```bash
+curl https://fixmate-server.onrender.com/health          # 200
+curl https://fixmate-server.onrender.com/api/profile      # 401 (not 404 = new code)
+```
