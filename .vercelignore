@@ -1,0 +1,6 @@
+# Never upload local secrets or tooling state to Vercel
+.env
+.env.*
+!.env.example
+.vercel
+node_modules

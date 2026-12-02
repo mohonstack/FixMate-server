@@ -1,0 +1,18 @@
+{
+  "services": {
+    "fixmate-server": {
+      "root": ".",
+      "entrypoint": "index.js",
+      "buildCommand": "npm ci"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": {
+        "type": "service",
+        "service": "fixmate-server"
+      }
+    }
+  ]
+}
