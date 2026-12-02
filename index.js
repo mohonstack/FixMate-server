@@ -1434,6 +1434,19 @@ app.get("/health", (req, res) => {
   });
 });
 
+// ---- API root (so GET / on the deployed domain isn't a 404) ---------------
+app.get("/", (req, res) => {
+  res.json({
+    success: true,
+    message: "FixMate API is running.",
+    endpoints: {
+      health: "/health",
+      api: "/api",
+      services: "/api/services",
+    },
+  });
+});
+
 // ---- Lightweight access log (skips webhook noise) -------------------------
 app.use((req, res, next) => {
   if (req.path.includes("/webhook")) return next();
