@@ -257,6 +257,21 @@ function clientUrl() {
     .trim();
 }
 
+/**
+ * Origin Stripe sends the payer back to after checkout: the frontend that
+ * started the payment (its Origin header is already CORS-validated by the
+ * allow-list in section 9), falling back to the first CLIENT_URL entry for
+ * server-to-server calls. This keeps BOTH local and production redirects
+ * correct when CLIENT_URL lists more than one origin.
+ */
+function redirectOrigin(req) {
+  const origin = req.headers.origin;
+  // allowedOrigins is declared in section 9; safe here because route handlers
+  // only ever run after the module has fully loaded.
+  if (origin && allowedOrigins.includes(origin)) return origin;
+  return clientUrl();
+}
+
 /* ============================================================================
  * 7. Zod validation schemas  (merged from src/validators/schemas.js)
  * ============================================================================ */
@@ -928,7 +943,7 @@ async function createCheckoutSession(req, res) {
     throw new ApiError(400, "This job has no payable amount yet.");
 
   const stripe = getStripe();
-  const origin = clientUrl();
+  const origin = redirectOrigin(req);
 
   const session = await stripe.checkout.sessions.create({
     mode: "payment",

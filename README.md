@@ -107,7 +107,7 @@ required variable — fill the `sync: false` ones in the dashboard:
 | `MONGODB_URI` | same cluster/connection string as the client's `.env` |
 | `MONGODB_DB_NAME` | `fixmate` |
 | `JWT_SECRET` | **must be the exact same secret** the client uses in `app/api/token` (see client `.env` / Vercel `JWT_SECRET`) — do NOT use `generateValue: true` |
-| `CLIENT_URL` | `https://fix-mate-two-rho.vercel.app` (CORS allow-list + Stripe success/cancel redirects) |
+| `CLIENT_URL` | `https://fix-mate-two-rho.vercel.app,http://localhost:3000` (CORS allow-list; Stripe redirects echo the requesting frontend) |
 | `STRIPE_SECRET_KEY` | `sk_test_…` |
 | `STRIPE_WEBHOOK_SECRET` | `whsec_…` from the webhook table above |
 | `IMG_BB_API_KEY` | ImgBB key used by `POST /api/upload` |

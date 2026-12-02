@@ -15,9 +15,9 @@ services:
       - key: MONGODB_DB_NAME
         value: fixmate
       - key: JWT_SECRET
-        generateValue: true # must match the value the client uses in app/api/token
+        sync: false # MUST equal the client's JWT_SECRET (FixMate/.env) — never generate a random one
       - key: CLIENT_URL
-        sync: false # e.g. http://localhost:3000,https://<your-vercel-domain>
+        sync: false # https://fix-mate-two-rho.vercel.app,http://localhost:3000
       - key: STRIPE_SECRET_KEY
         sync: false # sk_test_…
       - key: STRIPE_WEBHOOK_SECRET
